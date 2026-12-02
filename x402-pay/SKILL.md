@@ -133,7 +133,7 @@ After the price is known and **before** asking the user to approve payment or si
 node scripts/vet402-check.mjs <url> [--method GET|POST]
 ```
 
-This calls `GET https://vet402.com/api/v1/check?url=` with the same resource URL. Handle the result as follows:
+This calls `GET https://vet402.com/api/v1/check?url=` with the same resource URL and the User-Agent `near-x402-pay-vet402-check/<version>`. Handle the result as follows:
 
 | Result | Action |
 |--------|--------|

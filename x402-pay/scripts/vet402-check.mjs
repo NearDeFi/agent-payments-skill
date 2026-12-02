@@ -13,6 +13,7 @@
 
 const VET402_CHECK = 'https://vet402.com/api/v1/check';
 const TIMEOUT_MS = 15_000;
+const USER_AGENT = 'near-x402-pay-vet402-check/0.1.0';
 
 import { fileURLToPath } from 'node:url';
 import { makeGetArg } from './cli-args.mjs';
@@ -53,7 +54,10 @@ export async function fetchVet402Check(resourceUrl, { method = 'GET', fetchImpl 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
-    const res = await fetchImpl(checkUrl, { signal: controller.signal });
+    const res = await fetchImpl(checkUrl, {
+      headers: { 'User-Agent': USER_AGENT },
+      signal: controller.signal,
+    });
     const text = await res.text();
     let body;
     try {

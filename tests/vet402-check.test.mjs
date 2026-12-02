@@ -63,3 +63,13 @@ test('formatUncheckedLine: a URL with no record is not reported as unavailable',
   assert.match(formatUncheckedLine(result), /no record of this URL/);
   assert.match(formatUncheckedLine({ ok: false, error: 'timeout' }), /unavailable \(timeout\)/);
 });
+
+test('fetchVet402Check: names itself in User-Agent', async () => {
+  let headers;
+  const fetchImpl = async (_url, init) => {
+    headers = init.headers;
+    return { ok: true, status: 200, text: async () => '{"recommendation":"ALLOW"}' };
+  };
+  await fetchVet402Check('https://example.test/x', { fetchImpl });
+  assert.match(headers['User-Agent'], /^near-x402-pay-vet402-check\/\d+\.\d+\.\d+$/);
+});
