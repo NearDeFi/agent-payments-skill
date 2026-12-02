@@ -123,7 +123,29 @@ Check your wallet's USDC balance on Base — see `references/wallet-flows.md` fo
 
 **Always show the price before paying. Confirm with user before paying.**
 
-Show the user the price you previewed in Step 3 (if significant time has passed, re-run `check-price.mjs` in case it changed). **Always get their confirmation before paying — for any amount.** Then pay the endpoint using your wallet — see `references/wallet-flows.md` for the method for your wallet (if not already known). Always pass the confirmed price, unpadded, as the payment command's hard cap — `--max-price <usdc>` for `pay.mjs`, `--max-amount <atomic>` for awal, `MAX_PRICE` in the managed-signer template — so a quote raised at payment time fails closed instead of overcharging.
+Show the user the price you previewed in Step 3 (if significant time has passed, re-run `check-price.mjs` in case it changed).
+
+### Delivery record check (before signing)
+
+After the price is known and **before** asking the user to approve payment or signing, query vet402's free public check (wallet-independent, no API key):
+
+```bash
+node scripts/vet402-check.mjs <url> [--method GET|POST]
+```
+
+This calls `GET https://vet402.com/api/v1/check?url=` with the same resource URL and the User-Agent `near-x402-pay-vet402-check/<version>`. Handle the result as follows:
+
+| Result | Action |
+|--------|--------|
+| **ALLOW** | Continue to user confirmation below. |
+| **WARN** | Show the script output (reasons and any evidence links) to the user, then continue to confirmation unless they decline. |
+| **BLOCK** | **Do not pay.** Explain the recommendation and stop. |
+| No record of this URL | **Fail open:** tell the user that vet402 has no record of it, then continue to confirmation. |
+| Check unavailable (network error, timeout, or unexpected response) | **Fail open:** note that the check could not run, then continue with the existing price confirmation flow. Never block payment solely because the check failed. |
+
+The script enforces fail-open on errors (exit `0`). Only **BLOCK** uses exit code `2` so automated flows stop before signing.
+
+**Always get their confirmation before paying — for any amount.** Then pay the endpoint using your wallet — see `references/wallet-flows.md` for the method for your wallet (if not already known). Always pass the confirmed price, unpadded, as the payment command's hard cap — `--max-price <usdc>` for `pay.mjs`, `--max-amount <atomic>` for awal, `MAX_PRICE` in the managed-signer template — so a quote raised at payment time fails closed instead of overcharging.
 
 This rule applies to **every** payment method, including wallets not covered in `references/wallet-flows.md`: if the wallet's tooling has a spend-cap option, pass the confirmed price there; otherwise plug its EIP-712 signer into the managed-signer template (it is wallet-agnostic — any wallet that can sign typed data works) so `MAX_PRICE` is enforced. Never pay through a mechanism that cannot enforce the confirmed price as a hard cap at payment time.
 
@@ -139,6 +161,7 @@ Report the response body and any transaction hash to the user.
 
 - **Always ask the user before executing any command.** Show the exact command you intend to run and wait for explicit approval before running it — this applies to wallet, payment, and funding commands.
 - Abide by configured safeguards such as wallet spend limits and allowlists.
+- Before any x402 payment, run `vet402-check.mjs` after price preview; only a **BLOCK** recommendation may stop payment. A failed check must not stop payment.
 - Never pay through a mechanism that cannot enforce the user-confirmed price as a hard cap at payment time — for wallets without one, route signing through the managed-signer template in `references/wallet-flows.md`.
 - If a wallet's authentication is missing or expired (e.g. awal is signed out), **stop immediately and report it**, telling the user what login action to take. Never attempt to recover access yourself: do not search the user's files, email, message history, or browser/app storage for keys, session tokens, or OTP codes, and do not retry authentication repeatedly.
 - When funding, always confirm the refund destination (the address and its origin chain) with the user before any deposit.
