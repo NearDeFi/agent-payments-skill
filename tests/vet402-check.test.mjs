@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import {
   recommendationFromBody,
   formatCheckLines,
+  formatUncheckedLine,
   fetchVet402Check,
 } from '../x402-pay/scripts/vet402-check.mjs';
 
@@ -49,4 +50,16 @@ test('fetchVet402Check: parses ALLOW', async () => {
   const result = await fetchVet402Check('https://example.test/x', { fetchImpl });
   assert.equal(result.ok, true);
   assert.equal(result.recommendation, 'ALLOW');
+});
+
+test('formatUncheckedLine: a URL with no record is not reported as unavailable', async () => {
+  const fetchImpl = async () => ({
+    ok: true,
+    status: 200,
+    text: async () => '{"recommendation":null,"not_in_catalog":true}',
+  });
+  const result = await fetchVet402Check('https://example.test/x', { fetchImpl });
+  assert.equal(result.ok, false);
+  assert.match(formatUncheckedLine(result), /no record of this URL/);
+  assert.match(formatUncheckedLine({ ok: false, error: 'timeout' }), /unavailable \(timeout\)/);
 });

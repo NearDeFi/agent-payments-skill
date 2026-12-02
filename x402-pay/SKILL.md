@@ -140,6 +140,7 @@ This calls `GET https://vet402.com/api/v1/check?url=` with the same resource URL
 | **ALLOW** | Continue to user confirmation below. |
 | **WARN** | Show the script output (reasons and any evidence links) to the user, then continue to confirmation unless they decline. |
 | **BLOCK** | **Do not pay.** Explain the recommendation and stop. |
+| No record of this URL | **Fail open:** tell the user that vet402 has no record of it, then continue to confirmation. |
 | Check unavailable (network error, timeout, or unexpected response) | **Fail open:** note that the check could not run, then continue with the existing price confirmation flow. Never block payment solely because the check failed. |
 
 The script enforces fail-open on errors (exit `0`). Only **BLOCK** uses exit code `2` so automated flows stop before signing.

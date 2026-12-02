@@ -38,6 +38,13 @@ export function formatCheckLines(body) {
   return lines;
 }
 
+export function formatUncheckedLine(result) {
+  if (result.error === 'missing_recommendation' && result.body?.not_in_catalog === true) {
+    return 'vet402 has no record of this URL; proceeding (fail-open).';
+  }
+  return `vet402 check unavailable (${result.error}); proceeding (fail-open).`;
+}
+
 export async function fetchVet402Check(resourceUrl, { method = 'GET', fetchImpl = fetch } = {}) {
   const checkUrl = new URL(VET402_CHECK);
   checkUrl.searchParams.set('url', resourceUrl);
@@ -82,7 +89,7 @@ if (isMain) {
   const result = await fetchVet402Check(url, { method });
 
   if (!result.ok) {
-    console.log(`vet402 check unavailable (${result.error}); proceeding (fail-open).`);
+    console.log(formatUncheckedLine(result));
     process.exit(0);
   }
 
